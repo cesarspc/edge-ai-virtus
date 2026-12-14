@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="virtus_background">#F5F7F3</color>
+    <color name="virtus_surface">#FFFFFF</color>
+    <color name="virtus_photo_panel">#E8F0E8</color>
+    <color name="virtus_outline">#C7D7CA</color>
+    <color name="virtus_primary">#17483D</color>
+    <color name="virtus_primary_disabled">#61756D</color>
+    <color name="virtus_text">#192421</color>
+    <color name="virtus_text_secondary">#45564D</color>
+    <color name="virtus_caution_panel">#F7EDDA</color>
+    <color name="virtus_caution_text">#65481D</color>
+</resources>
