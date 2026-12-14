@@ -15,11 +15,13 @@ data/processed/
 *.tif
 *.tiff
 *.webp
-# ...salvo las figuras pequeñas generadas para los informes
+# ...salvo las figuras pequeñas generadas para los informes y capturas de la PoC
 !reports/figures/*.png
 !reports/s5/**/*.png
 !reports/s6/**/*.png
 !reports/crops_v002/**/figures/*.png
+!mobile/poc/*.jpg
+!mobile/poc/*.png
 reports/crops_v002/**/chunks/
 reports/crops_v002/**/probabilities_val.npz
 reports/crops_v002/**/campaign.lock
