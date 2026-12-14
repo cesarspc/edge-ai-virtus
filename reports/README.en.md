@@ -2,28 +2,28 @@
 
 # Reports Index — `edge-ai-virtus`
 
-This directory stores all formal deliverables, weekly reports, quantitative tables, figures, and audits produced during the **2026-III** semester. To preserve SHA-256 provenance verification across manifests and scripts, experiment folders keep their original paths and are indexed here in reading order.
+This directory contains all formal deliverables, technical reports, quantitative tables, figures, and audits produced in the project. To keep SHA-256 provenance verification intact across manifests and scripts, experiment folders preserve their original paths and are organized here by phase and topic.
 
 ---
 
-## 1. Main Documents (Start Here)
+## 1. Core Summary Documents
 
 | Document | Description | Link |
 |---|---|---|
-| **Final Report 2026-III** *(Spanish)* | Master semester handoff report (16 pages): end-to-end results, visual model selection, external validation, multimodality, Android PoC, Day-1 setup guide, and prioritized roadmap. | [`InformeFinal_VIRTUS.pdf`](InformeFinal_VIRTUS.pdf) |
-| **Project Scope** *(Spanish)* | Problem framing: initial 10 genera, use cases ($M_A$–$M_D$), success criteria, candidate architectures, and mobile functional profile. | [`scope.pdf`](scope.pdf) |
+| **Consolidated Final Report** *(Spanish)* | Master 16-page technical report covering all project phases, ResNet-18 vs. MobileNetV3-Large selection, taxonomy metrics, external validation in Colombia/Orinoquía/MIND.Funga, multimodality, calibration, and the Android PoC. | [`InformeFinal_VIRTUS.pdf`](InformeFinal_VIRTUS.pdf) |
+| **Project Scope** *(Spanish)* | Problem definition: 10 target genera, use cases ($M_A$–$M_D$), evaluation criteria, candidate architectures, and mobile functional profile. | [`scope.pdf`](scope.pdf) |
 
 ---
 
-## 2. Chronological Weekly / Phase Reports
+## 2. Technical Reports by Phase
 
 | Stage | Focus | PDF / Markdown | LaTeX Source | Notes |
 |---|---|---|---|---|
 | **Week 2** | Metadata-first audit of 7 fungal data sources | [`week_02_results.pdf`](week_02_results.pdf) · [`week_02_dataset_audit.md`](week_02_dataset_audit.md) | [`week_02_results.tex`](week_02_results.tex) | Audit without downloading or modifying images. Tables in [`audit/`](audit/). |
 | **Weeks 3–4** | `v002` curation and ResNet-18 baseline | [`baseline_v002/README.md`](baseline_v002/README.md) | [`dataset_v002_training_report.tex`](dataset_v002_training_report.tex) | ResNet-18 on FungiTastic `v002` (`val` obs. macro-F1 0.9545; `test` 0.9463). |
-| **Weeks 5–6** | MobileNetV3-Large (A–D) and taxonomy metrics | [`week_05_06_results.pdf`](week_05_06_results.pdf) | [`week_05_06_results.tex`](week_05_06_results.tex) | Selection of MobileNet C (0.972 `val` obs. macro-F1), taxonomic hierarchy, and hard species. |
-| **Weeks 7–8 (full)** | 75% crops, seed stability, **external validation**, and S8 fusion | [`week_07_08.pdf`](week_07_08.pdf) | [`week_07_08.tex`](week_07_08.tex) | **Recommended S7–S8 version**: includes Colombia & MIND.Funga external evaluation. |
-| **Weeks 7–8 (base)** | 75% crops, 3-seed stability, and exploratory S8 fusion | [`week_07_08/main.pdf`](week_07_08/main.pdf) | [`week_07_08/main.tex`](week_07_08/main.tex) | Earlier draft without external figures; used as typography template for S9–S10. |
+| **Weeks 5–6** | MobileNetV3-Large (A–D) and taxonomy metrics | [`week_05_06_results.pdf`](week_05_06_results.pdf) | [`week_05_06_results.tex`](week_05_06_results.tex) | MobileNet C selection (0.972 `val` obs. macro-F1), taxonomic hierarchy, and hard species. |
+| **Weeks 7–8 (full)** | 75% crops, seed stability, **external validation**, and S8 fusion | [`week_07_08.pdf`](week_07_08.pdf) | [`week_07_08.tex`](week_07_08.tex) | **Complete S7–S8 edition**: includes Colombia & MIND.Funga external evaluation. |
+| **Weeks 7–8 (base)** | 75% crops, 3-seed stability, and exploratory S8 fusion | [`week_07_08/main.pdf`](week_07_08/main.pdf) | [`week_07_08/main.tex`](week_07_08/main.tex) | Base draft without external figures; typography reference for S9–S10. |
 | **Weeks 9–10** | CHELSA climate & substrate with frozen visual branch | [`week_09_10/main.pdf`](week_09_10/main.pdf) · [`s9_s10/REPORTE.md`](s9_s10/REPORTE.md) | [`week_09_10/main.tex`](week_09_10/main.tex) | Identical deliverable copy at [`../output/pdf/reporte_s9_s10_virtus.pdf`](../output/pdf/reporte_s9_s10_virtus.pdf). |
 | **Week 11** | Variants A–F, perturbation sensitivity, confusion matrices, Grad-CAM | [`week_11/main.pdf`](week_11/main.pdf) | [`week_11/main.tex`](week_11/main.tex) | Identical deliverable copy at [`../output/pdf/reporte_s11_virtus.pdf`](../output/pdf/reporte_s11_virtus.pdf). |
 
@@ -42,13 +42,13 @@ This directory stores all formal deliverables, weekly reports, quantitative tabl
 | [`s9/`](s9/) | Environmental metadata audits, 6-case preliminary visual triage, and `preflight.json`. | [`validation/REPORT.md`](s9/validation/REPORT.md) · [`visual_review/REVIEW.md`](s9/visual_review/REVIEW.md) |
 | [`s9_s10/`](s9_s10/) | Frozen-backbone A–D results, perturbations, bootstrap, and SHA-256 verification. | [`s9_s10/REPORTE.md`](s9_s10/REPORTE.md) |
 | [`week_11/`](week_11/) | Quantitative evidence for variants A–F (`evidencia.json`, CSVs) and LaTeX report sources. | [`week_11/main.pdf`](week_11/main.pdf) |
-| [`figures/`](figures/) | Versioned PNG charts ready for slides and reports (training curves, confusion matrices, genus F1, long-tail, size/speed). | Browse PNGs in [`figures/`](figures/) |
+| [`figures/`](figures/) | Versioned PNG charts (training curves, confusion matrices, genus F1, long-tail, size/speed). | Browse PNGs in [`figures/`](figures/) |
 
 ---
 
 ## 4. Local Artifacts Excluded from Git (and How to Rebuild Them)
 
-Because of file sizes or third-party image licensing (`.gitignore`), the following artifacts are **not committed to Git** and can be rebuilt locally once datasets/images are present:
+Due to file sizes or third-party image licensing (`.gitignore`), the following artifacts are excluded from version control and can be rebuilt locally once datasets/images are present:
 
 * **`reports/week_11/{confusion,confusion_externo,entrenamiento,gradcam}.png`**:
   ```powershell

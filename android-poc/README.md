@@ -1,40 +1,82 @@
-# Virtus para Android
+**Español** | [English](README.en.md)
 
-Prueba de concepto en Kotlin. La app abre la cámara del teléfono, recibe la foto de tamaño completo en la caché privada, permite revisarla y ejecuta la clasificación local. También puedes seleccionar una foto para repetir una prueba. El resultado muestra un género sugerido, dos alternativas y el tiempo de preparación del tensor e inferencia. Para repetir la captura, pulsa **Tomar foto**.
+# Virtus para Android (`android-poc`)
 
-## Probar en un teléfono
+Prototipo funcional en **Kotlin** que ejecuta inferencia visual **100 % local y sin conexión** sobre dispositivos Android mediante **ONNX Runtime Mobile** (`onnxruntime-android:1.23.2`). La aplicación captura fotografías desde la cámara del sistema o las importa desde la galería, valida la integridad del modelo mediante SHA-256, realiza el preprocesamiento de tensores en memoria y muestra el género sugerido con alternativas y latencia local.
 
-Instala el APK de depuración en un dispositivo Android 9 o superior con CPU ARM64, o usa un emulador x86_64. Abre **Virtus**, pulsa **Tomar foto**, confirma la captura y pulsa **Analizar foto**. Comprueba el flujo también en modo avión. La app no solicita permisos de red, ubicación ni acceso general a los archivos. La captura la realiza la app de cámara del sistema.
+<p align="center">
+  <img src="docs/poc_android_morchella.jpg" alt="Captura de pantalla de Virtus en Android clasificando Morchella localmente en 130 ms" width="280" />
+</p>
 
-La salida compara los diez géneros de FungiTastic v002. La PoC usa el modelo visual MobileNetV3-Large S5-C y evalúa cada foto por separado. Los porcentajes representan puntuaciones relativas del modelo. El [protocolo de validación biológica](VALIDACION_BIOLOGICA.md) describe el encuadre, la interpretación y las pruebas de campo.
+## Arquitectura e implementación
 
-## Compilar y reproducir
+* **Exportación y paridad ([`scripts/mobile/export_android_model.py`](../scripts/mobile/export_android_model.py)):** exporta el checkpoint visual seleccionado (`mobilenet_v3_large` S5-C) desde PyTorch a ONNX FP32 (`opset 17`, entrada `image` `[1, 3, 224, 224]`, salida `logits` `[1, 10]`), valida el grafo con `onnx.checker`, comprueba paridad numérica contra `onnxruntime` CPU (`atol = 1e-4`; diferencia máxima observada `~6,5e-6`) y genera [`app/src/main/assets/model_metadata.json`](app/src/main/assets/model_metadata.json).
+* **Preprocesamiento exacto ([`PhotoInput.kt`](app/src/main/java/co/virtus/poc/PhotoInput.kt)):** decodifica la imagen con `ImageDecoder` en espacio sRGB respetando la orientación EXIF (limitando el lado mayor a `2048` px), escala proporcionalmente el lado menor a `224` px, aplica recorte central `224 × 224` y normaliza en formato `NCHW` (`RGB`, divisor `255.0`, media y desviación de ImageNet).
+* **Motor de inferencia ([`VirtusClassifier.kt`](app/src/main/java/co/virtus/poc/VirtusClassifier.kt)):** al inicializar la sesión verifica el `sha256` y las dimensiones de `virtus_classifier.onnx` frente a `model_metadata.json`, ejecuta la sesión CPU en 2 hilos (`OrtSession`) y aplica `softmax` estable sobre los *logits*.
+* **Interfaz y captura ([`MainActivity.kt`](app/src/main/java/co/virtus/poc/MainActivity.kt)):** captura mediante `FileProvider` en caché privada, selección de galería (`GetContent`), inferencia en hilo dedicado y preservación de estado ante rotación. No solicita permisos de red, ubicación ni almacenamiento general.
+* **Alcance biológico:** compara los **10 géneros** de FungiTastic `v002` por fotografía individual y mantiene visible el aviso de uso orientativo (ver [`VALIDACION_BIOLOGICA.md`](VALIDACION_BIOLOGICA.md) y [`../docs/android_metadatos.md`](../docs/android_metadatos.md)).
 
-Requisitos de compilación: JDK 17, Android SDK Platform 35 y Build Tools 34.0.0. Abre esta carpeta en Android Studio o configura `JAVA_HOME` y `ANDROID_HOME` para usar Gradle desde PowerShell.
+---
 
-El modelo ONNX se genera localmente a partir del checkpoint S5-C del repositorio. Tras clonar, trae los pesos de Git LFS antes de exportar. Ejecuta desde la raíz:
+## Probar el APK precompilado
+
+El repositorio incluye un compilado de depuración listo para instalar en [`apk/app-debug.apk`](apk/app-debug.apk) (~62,4 MB, versionado con **Git LFS**, con librerías nativas para `arm64-v8a` y `x86_64`).
+
+1. Descarga el binario completo con Git LFS (`git lfs pull`).
+2. Instálalo en un dispositivo Android 9+ (`minSdk 28`, ARM64) o en un emulador `x86_64` / `arm64-v8a`:
+   ```powershell
+   adb install -r android-poc/apk/app-debug.apk
+   ```
+3. Abre **Virtus**, pulsa **Tomar foto** o **Elegir foto** y luego **Analizar foto**. Verifica también el funcionamiento en modo avión.
+
+---
+
+## Compilar desde fuente y empaquetar otro modelo
+
+**Requisitos de compilación:** JDK 17, Android SDK Platform 35 (`compileSdk 35`, `targetSdk 35`) y Build Tools `34.0.0`. Abre `android-poc/` en Android Studio o configura `JAVA_HOME` y `ANDROID_HOME` para ejecutar Gradle desde PowerShell.
+
+El archivo `virtus_classifier.onnx` no se versiona en Git (`*.onnx` en `.gitignore`); el paso `:app:preBuild` de [`app/build.gradle.kts`](app/build.gradle.kts) exige generarlo antes de compilar:
 
 ```powershell
+# 1. Traer los pesos del checkpoint desde Git LFS (desde la raíz del repositorio)
 git lfs pull --include="runs/20261024T031650621510Z_s5_mobilenet_v3_large_v002_c/best.pt"
-.\.venv\Scripts\python.exe -m pip install -r requirements-train.txt onnx==1.19.1 onnxruntime==1.23.2
-.\.venv\Scripts\python.exe scripts\mobile\export_android_model.py
+
+# 2. Instalar dependencias de exportación ONNX
+pip install -r requirements-train.txt onnx==1.19.1 onnxruntime==1.23.2
+
+# 3. Exportar virtus_classifier.onnx y model_metadata.json a android-poc/app/src/main/assets/
+python scripts/mobile/export_android_model.py
+
+# 4. Compilar el APK
 Set-Location android-poc
 .\gradlew.bat :app:assembleDebug
 ```
 
-El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Con ADB y un teléfono con depuración USB habilitada puedes instalarlo con `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+El APK compilado queda en `android-poc/app/build/outputs/apk/debug/app-debug.apk` (puedes instalarlo con `adb install -r app/build/outputs/apk/debug/app-debug.apk`, o generar un paquete firmado de producción con `.\gradlew.bat :app:assembleRelease`).
 
-La app verifica la huella SHA-256 y las dimensiones del modelo al abrir la primera sesión. ONNX Runtime ejecuta MobileNetV3-Large en CPU con dos hilos. El preprocesamiento usa RGB, orientación de la foto, ajuste proporcional, recorte central de 224 píxeles y normalización de ImageNet. El escalado de Android puede producir diferencias frente a Pillow. La prueba sintética de paridad usa una entrada de 224 × 224, y los casos de paridad adicionales en escritorio verifican el grafo con el mismo tensor de entrada en ambos motores.
+> **Cómo adaptar un modelo nuevo:** si entrenas otro checkpoint con el pipeline modular (`scripts/train/train_ma.py`) o amplías el catálogo de géneros, actualiza la selección o ajusta el script `scripts/mobile/export_android_model.py` (y la validación de `classes.size` en `VirtusClassifier.kt` si cambia el número de géneros) para regenerar el `.onnx` junto con su `model_metadata.json` y recompilar el APK con paridad verificada.
 
-## Verificación
+---
 
-Con un emulador o dispositivo conectado ejecuta `.\gradlew.bat :app:connectedDebugAndroidTest`. Las pruebas comprueban las diez puntuaciones y el orden de las primeras tres clases con una entrada de referencia, así como decodificación con orientación EXIF y rechazo de archivos inválidos. El exportador puede repetir su comparación con PyTorch sobre diez fotos locales de validación mediante `--local-val-samples 10`.
+## Verificación y pruebas instrumentadas
 
-Resultados de la PoC:
+Las pruebas en [`MobileInferenceTest.kt`](app/src/androidTest/java/co/virtus/poc/MobileInferenceTest.kt) comprueban en dispositivo o emulador:
+1. Paridad exacta (`1e-4`) entre las 10 puntuaciones en Android y los `reference_logits` exportados desde PyTorch (`synthetic_square`), así como el orden `top-3`.
+2. Decodificación respetando rotación EXIF (`ImageDecoder`) y rechazo explícito de archivos corruptos.
 
-- Se compiló y verificó la firma del APK. La comprobación estática de Android terminó sin errores.
-- En un emulador Android 15 (API 35, x86_64), se completaron la captura con cámara simulada, la vista previa y la clasificación en modo avión. Al cancelar otra toma se mantuvo el resultado anterior. Al confirmar una nueva toma se limpió ese resultado antes del análisis.
-- Al importar una foto local de validación, Virtus sugirió `Auricularia`, igual que el modelo visual de referencia. Este caso comprueba el flujo de importación y es un ejemplo individual.
-- Pasaron las dos pruebas instrumentadas. En escritorio, PyTorch y ONNX Runtime coincidieron en el top 3 de las 13 entradas evaluadas. La máxima diferencia absoluta de logits fue de aproximadamente 0,0000065 con el mismo tensor.
+```powershell
+# Con un dispositivo o emulador conectado:
+.\gradlew.bat :app:connectedDebugAndroidTest
 
-La latencia mostrada excluye apertura de cámara, decodificación y carga inicial de la sesión. Para estimar rendimiento en campo, mide esos tiempos y la calidad por foto en un teléfono físico con la metodología del protocolo.
+# En escritorio, incluir hasta 10 fotos locales de validación en la comprobación de paridad ONNX:
+python scripts/mobile/export_android_model.py --local-val-samples 10
+```
+
+### Resultados verificados en la PoC
+
+* Compilación, verificación de firma y comprobación estática (`lint` / build checks) completadas sin errores.
+* Flujo completo de captura simulada, vista previa, cancelación/reemplazo de toma y clasificación offline comprobado en emulador Android 15 (API 35, `x86_64`) en modo avión (`130 ms` en la consulta individual de la captura).
+* Al importar una fotografía local de validación, el clasificador sugirió `Auricularia` en concordancia con el modelo visual de referencia.
+* Las dos pruebas instrumentadas pasaron; en escritorio, PyTorch y ONNX Runtime coincidieron en el `top-3` de las 13 entradas evaluadas (3 sintéticas + 10 fotos reales de validación), con diferencia máxima absoluta de logits de `~0,0000065`.
+
+> La latencia mostrada en pantalla excluye apertura de cámara, decodificación inicial y carga única de la sesión `OrtSession`. La medición de percentiles extremo a extremo (`P50`/`P90`) y consumo de RAM en teléfonos físicos forma parte del trabajo experimental abierto.

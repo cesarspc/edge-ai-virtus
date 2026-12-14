@@ -1,5 +1,5 @@
 runs/**/*.pt filter=lfs diff=lfs merge=lfs -text
-mobile/**/*.apk filter=lfs diff=lfs merge=lfs -text
+android-poc/**/*.apk filter=lfs diff=lfs merge=lfs -text
 
 # Preserve bytes used by SHA-256 provenance; avoid automatic CRLF/LF conversion.
 /scripts/train/** -text

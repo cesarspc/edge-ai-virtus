@@ -2,73 +2,79 @@
 
 # edge-ai-virtus
 
-Investigación universitaria del **Grupo de Investigación VIRTUS** sobre la **identificación multimodal de macromicetos mediante inteligencia artificial en dispositivos móviles** (fotografías, geolocalización, variables climáticas y sustrato).
+**Clasificación multimodal y despliegue en el borde (*Edge AI*) de macromicetos en Android.**
 
-> **Empieza aquí (traspaso para el próximo semestre):**
-> 1. Lee el informe maestro de cierre: [`reports/InformeFinal_VIRTUS.pdf`](reports/InformeFinal_VIRTUS.pdf) (16 págs.).
-> 2. Explora el índice ordenado de reportes: [`reports/README.md`](reports/README.md).
-> 3. Consulta la guía de documentación técnica: [`docs/README.md`](docs/README.md).
-> 4. Revisa la PoC funcional en Android y cómo empaquetar un modelo en `.apk`: [`mobile/README.md`](mobile/README.md).
+`edge-ai-virtus` es una plataforma reproducible de visión por computador, aprendizaje multimodal y despliegue móvil desarrollada en el marco del **Grupo de Investigación VIRTUS**. El repositorio abarca el ciclo completo desde la auditoría y curaduría determinista de datos de biodiversidad fúngica hasta el entrenamiento en PyTorch, pruebas de cambio de dominio en Colombia y la inferencia **100 % offline en Android** con **ONNX Runtime Mobile** ([`android-poc/`](android-poc/)).
 
----
-
-## Estado del proyecto (cierre 2026-III)
-
-| Fase | Estado | Qué se logró y qué queda abierto | Referencia principal |
-|---|---|---|---|
-| **Fase 1** — Delimitación | Completada | 10 géneros objetivo, casos de uso ($M_A$–$M_D$), restricciones móviles y alcance. | [`reports/scope.pdf`](reports/scope.pdf) |
-| **Fase 2** — Auditoría y curaduría | Completada | Auditoría *metadata-first* de 7 fuentes (~0,7 GB) y versiones inmutables `v001` y `v002` (FungiTastic: 43.621 fotos / 25.290 obs.). | [`reports/week_02_dataset_audit.md`](reports/week_02_dataset_audit.md) · [`docs/baseline_v002.md`](docs/baseline_v002.md) |
-| **Fase 3** — Línea base visual y taxonomía | Completada | ResNet-18 (referencia) vs. MobileNetV3-Large (ensayos A–D), selección de **MobileNet C** (`0,972` F1 macro obs. en `val`), métricas por familia–filo y pipeline modular en `scripts/train/pipeline/`. | [`reports/week_05_06_results.pdf`](reports/week_05_06_results.pdf) · [`docs/s6_taxonomia_pipeline.md`](docs/s6_taxonomia_pipeline.md) |
-| **Fase 4** — Recortes, estabilidad y validación externa | Completada | Estudio de recortes centrales (75 %), estabilidad con 3 semillas (`0,9732 ± 0,0037`) y validación externa sobre **4.895 obs.** (Colombia, Orinoquía y MIND.Funga v2). | [`reports/week_07_08.pdf`](reports/week_07_08.pdf) · [`docs/prueba_externa.md`](docs/prueba_externa.md) |
-| **Fase 5** — Multimodalidad incremental | Parcial | Evaluados A–F con rama visual S5-C congelada (CPU) sin mejora concluyente sobre A visual; **pendiente** ajuste conjunto en GPU (`run_s8_s9.py`) y auditoría previa de sustrato para Modelo D. | [`reports/week_11/main.pdf`](reports/week_11/main.pdf) · [`docs/s8_multimodalidad.md`](docs/s8_multimodalidad.md) · [`docs/s9_s10_ejecucion.md`](docs/s9_s10_ejecucion.md) |
-| **Fase 6** — Calibración y errores | Parcial | Matrices de confusión, revisión visual preliminar, Grad-CAM y diagnóstico de calibración (`ECE ≈ 0,142`); **pendiente** recalibrar y definir umbral de abstención. | [`reports/InformeFinal_VIRTUS.pdf`](reports/InformeFinal_VIRTUS.pdf) · [`reports/s9/visual_review/REVIEW.md`](reports/s9/visual_review/REVIEW.md) |
-| **Fases 7–8** — PoC Android y cierre | PoC funcional | APK instalable offline con ONNX Runtime Mobile (`virtus_classifier.onnx`, `130 ms` en emulador); **pendiente** evaluación final en `ClosedSet-Test` de MobileNet, ampliación de géneros y benchmarks en teléfonos físicos. | [`mobile/README.md`](mobile/README.md) · [`docs/android_metadatos.md`](docs/android_metadatos.md) |
+> **Documentación clave:**
+> * **Informe técnico consolidado:** [`reports/InformeFinal_VIRTUS.pdf`](reports/InformeFinal_VIRTUS.pdf) · **Alcance:** [`reports/scope.pdf`](reports/scope.pdf)
+> * **Prototipo Android e instalable APK:** [`android-poc/README.md`](android-poc/README.md) · [`android-poc/apk/app-debug.apk`](android-poc/apk/app-debug.apk)
+> * **Índice de reportes:** [`reports/README.md`](reports/README.md) · **Índice de protocolos técnicos:** [`docs/README.md`](docs/README.md)
 
 ---
 
-## Resultados clave y Prueba de Concepto (PoC)
+## Aspectos técnicos destacados
+
+* **Ingeniería de datos reproducible con trazabilidad SHA-256:** auditoría *metadata-first* de 7 fuentes (~0,7 GB), reglas explícitas de limpieza registradas en `cleaning_log.csv`, versiones inmutables (`v001`, `v002`, `ext_co_001`, `ext_full_001`) y partición por observación sin fuga de copias exactas (`test > val > train`).
+* **Compresión y eficiencia para dispositivos móviles:** transición de `ResNet-18` (11,18 M parámetros · 44,80 MB · F1 macro obs. `0,955`) a **`MobileNetV3-Large`** (4,21 M parámetros · **17,06 MB** en PyTorch / **16,85 MB** en ONNX FP32 · **F1 macro obs. `0,972`** en `val`, exactitud `97,7 %`), reduciendo un **61,9 %** el tamaño de pesos y un **44,2 %** la mediana de latencia en CPU de escritorio.
+* **Evaluación rigurosa de cambio de dominio:** validación sin reajuste sobre **4.895 observaciones externas** (9.649 fotos de iNaturalist Colombia, Mushroom Observer Colombia, subconjunto Orinoquía y MIND.Funga v2) junto con métricas jerárquicas por nivel taxonómico (género → filo), estabilidad entre semillas y mapas **Grad-CAM**.
+* **Exploración multimodal y análisis de incertidumbre:** comparación controlada de variantes con geolocalización, normales climáticas **CHELSA (`Bio1`–`Bio19`)** y sustrato (`A`–`F`), pruebas de sensibilidad ante metadatos ausentes/permutados y diagnóstico de calibración (`ECE ≈ 0,142`).
+* **Despliegue Android nativo con verificación de paridad:** [`scripts/mobile/export_android_model.py`](scripts/mobile/export_android_model.py) exporta a ONNX opset 17, valida paridad numérica contra PyTorch (`atol = 1e-4`; diferencia máxima observada `~6,5e-6`) y genera `model_metadata.json`; la app en Kotlin ([`android-poc/`](android-poc/)) verifica la huella SHA-256 en tiempo de ejecución y clasifica localmente sin conexión.
+
+---
+
+## Resultados y Prototipo Android
 
 <table>
   <tr>
     <td width="64%" valign="top">
       <p align="center">
-        <img src="reports/figures/s5_s6_size_speed.png" alt="Comparación de parámetros, tamaño y latencia en CPU entre ResNet-18 y MobileNetV3-Large" width="100%" />
+        <img src="reports/figures/s5_s6_size_speed.png" alt="Comparación de parámetros, tamaño serializado y latencia en CPU entre ResNet-18 y MobileNetV3-Large" width="100%" />
       </p>
       <p align="center">
-        <img src="reports/s5/comparison/validation_curves.png" alt="Curvas de validación F1 macro por observación para ResNet-18 y MobileNet A-D" width="100%" />
+        <img src="reports/s5/comparison/validation_curves.png" alt="Curvas de validación F1 macro por observación para ResNet-18 y MobileNetV3-Large (ensayos A-D)" width="100%" />
       </p>
     </td>
     <td width="36%" align="center" valign="top">
-      <img src="mobile/poc/poc_android_morchella.jpg" alt="PoC funcional en Android clasificando Morchella localmente" width="240" />
+      <img src="android-poc/docs/poc_android_morchella.jpg" alt="Aplicación Virtus en Android clasificando Morchella localmente en 130 ms" width="240" />
       <br />
-      <sub><strong>PoC Android (<code>co.virtus.poc</code>)</strong>: inferencia 100 % local sin conexión con ONNX Runtime Mobile (<code>130 ms</code> en emulador; 10 géneros; advertencia de comestibilidad). Instalable en <a href="mobile/poc/app-debug.apk"><code>mobile/poc/app-debug.apk</code></a>.</sub>
+      <sub><strong>Virtus Android PoC (<code>co.virtus.poc</code>)</strong>: inferencia local sin conexión mediante ONNX Runtime Mobile (<code>130 ms</code> en emulador para la consulta mostrada; 10 géneros; advertencia de comestibilidad). Código en <a href="android-poc/"><code>android-poc/</code></a> y APK en <a href="android-poc/apk/app-debug.apk"><code>app-debug.apk</code></a>.</sub>
     </td>
   </tr>
 </table>
 
-### Resumen cuantitativo rápido
+### Resumen de métricas
 
-* **Clasificador visual en dominio (`FungiTastic v002`, `val`, 3.452 obs.):**
-  * **ResNet-18 (referencia):** F1 macro obs. `0,955` (exactitud `95,9 %`; en `test`: `0,9463` / `95,79 %`), `44,80 MB`, `37,10 ms` en CPU de PC.
-  * **MobileNetV3-Large S5-C (seleccionado):** F1 macro obs. `0,972` [IC 95 % `0,964; 0,979`] (exactitud `97,7 %`), `17,06 MB` (`~16,1 MB` en ONNX), `20,70 ms` en CPU de PC.
-* **Validación externa sin reajuste (`ext_full_001`, 4.895 obs. / 9.649 fotos):**
-  * **Conjunto externo completo:** F1 macro `0,766` · exactitud `85,8 %`.
-  * **Colombia (iNaturalist + Mushroom Observer, 3.348 obs.):** F1 macro `0,772` · exactitud `88,3 %`.
-  * **Orinoquía (Meta, Casanare, Arauca, Vichada; 309 obs., 8 clases):** F1 macro `0,721` · exactitud `77,0 %`.
-  * **MIND.Funga v2 (1.547 obs., 8 clases):** F1 macro `0,763` · exactitud `80,3 %`.
-  * Confusión dominante en cambio de dominio: *Auricularia* predicha como *Trametes* (106 obs.) o *Pleurotus* (76 obs.).
-* **Multimodalidad con rama visual congelada (S9–S11):**
-  * Variantes `A` (imagen `0,971674`), `B` (+GPS `0,971674`), `C` (+GPS+clima `0,971950`) y `D` (+sustrato `0,971880`) obtuvieron intervalos de diferencia que incluyen cero; se mantuvo **A (solo imagen)** como configuración operativa mientras se investiga una fusión no lineal conjunta.
+| Evaluación | Cohorte | Unidad / Alcance | F1 macro | Exactitud | Referencia |
+|---|---|---|---:|---:|---|
+| **ResNet-18** (referencia) | FungiTastic `v002` `val` / `test` | Observación (`mean_prob`, 10 géneros) | `0,955` / `0,946` | `95,9 %` / `95,8 %` | [`reports/baseline_v002/README.md`](reports/baseline_v002/README.md) |
+| **MobileNetV3-Large S5-C** | FungiTastic `v002` `val` (3.452 obs.) | Observación (`test` reservado) | **`0,972`** `[0,964; 0,979]` | **`97,7 %`** | [`docs/s5_mobilenet_v002.md`](docs/s5_mobilenet_v002.md) |
+| **Estabilidad 3 semillas** (42–44) | FungiTastic `v002` `val` | Ajuste control desde S5-C | `0,9732 ± 0,0037` | `98,07 %` media | [`docs/control_stability_v002.md`](docs/control_stability_v002.md) |
+| **Validación externa completa** | `ext_full_001` (4.895 obs. / 9.649 fotos) | iNaturalist CO + MO CO + MIND.Funga v2 | `0,766` `[0,747; 0,786]` | `85,8 %` | [`docs/prueba_externa.md`](docs/prueba_externa.md) |
+| **Colombia** / **Orinoquía** | `ext_co_001` (3.348 / 309 obs.) | 10 géneros CO / 8 presentes en Orinoquía | `0,772` / `0,721` | `88,3 %` / `77,0 %` | [`reports/external/ext_co_001/README.md`](reports/external/ext_co_001/README.md) |
+| **Multimodal congelado (S11)** | `v002` `val` (variantes `A`–`F`) | Visual S5-C + regresión logística (10 %) | `0,9717` (`A`) vs. `0,9720` (`C`) | `97,68 %` vs. `97,71 %` | [`reports/week_11/main.pdf`](reports/week_11/main.pdf) |
+
+> **Lectura científica clave:** en FungiTastic (Dinamarca), MobileNetV3-Large alcanza `0,972` de F1 macro; al transferir sin reajuste a observaciones neotropicales (`ext_full_001`), el F1 macro cae a `0,766` (con confusión dominante *Auricularia* → *Trametes* en 106 casos). En las variantes multimodales con rama visual congelada (`A`–`F`), los intervalos de confianza frente a solo imagen incluyen cero, por lo que **`A` (solo imagen)** se mantiene como configuración operativa en la PoC.
 
 ---
 
-## Inicio rápido para el próximo equipo (Día 1)
+## Arquitectura del pipeline y estándares metodológicos
 
-> **Advertencia sobre OneDrive:** si clonas el repositorio dentro de una carpeta sincronizada con OneDrive, `data/raw/` y `runs/` generarán conflictos de sincronización y alto tráfico. Clona el proyecto **fuera de OneDrive** (por ejemplo, `D:\Dev\edge-ai-virtus`) o excluye esas carpetas.
+1. **Unidad estadística = Observación:** las múltiples fotografías de un mismo hallazgo permanecen siempre en la misma partición; en inferencia se promedian sus probabilidades (`mean_prob`) antes de decidir el género.
+2. **Métrica principal = `macro_f1` por observación:** evita que clases mayoritarias (*Amanita*, *Trametes*) oculten degradación en clases de soporte reducido (*Morchella*, *Hericium*, *Geastrum*).
+3. **Aislamiento de `ClosedSet-Test`:** toda selección de hiperparámetros y checkpoints usa exclusivamente `val`. La evaluación final en `test` del modelo móvil seleccionado está encapsulada en [`scripts/train/evaluate_s5_final.py`](scripts/train/evaluate_s5_final.py) con bloqueo de ejecución única.
+4. **Separación datos locales / código versionado:** `data/raw/` y `data/processed/` permanecen locales por tamaño y licencias mixtas (CC-BY-NC, CC-BY-SA, etc.), reconstruibles de forma determinista contra manifiestos en `data/versions/`.
+5. **Trazabilidad de cifras:** las estadísticas declaradas distinguen explícitamente `SOURCE_REPORTED`, `LOCAL_VERIFIED`, `DERIVED` y `NOT_VERIFIED`.
 
-### 1. Clonar con Git LFS (obligatorio para checkpoints y APK)
+---
 
-Los archivos `runs/**/*.pt` y `mobile/**/*.apk` están almacenados en **Git LFS**. Sin `git lfs pull`, solo descargarás punteros de texto de unos pocos bytes:
+## Guía rápida de reproducción
+
+> **Nota para Windows:** si el repositorio se clona dentro de una carpeta sincronizada con OneDrive, `data/raw/` y `runs/` pueden generar bloqueos y tráfico de sincronización; se recomienda trabajar en una ruta local fuera de OneDrive.
+
+### 1. Clonar repositorio y descargar pesos/APK (Git LFS)
+
+Los checkpoints `.pt` en `runs/` y el instalable `.apk` en `android-poc/apk/` se gestionan mediante **Git LFS**:
 
 ```powershell
 git clone https://github.com/cesarspc/edge-ai-virtus.git
@@ -77,75 +83,67 @@ git lfs install
 git lfs pull
 ```
 
-### 2. Instalar entornos (Python 3.12 en Windows 11, con `curl` en `PATH`)
+### 2. Instalar dependencias (Python 3.12, `curl` en `PATH`)
 
 ```powershell
-# Entorno base (adquisición y auditoría de datos)
+# Adquisición y auditoría de datos
 pip install -r requirements.txt
 
-# Entorno de entrenamiento (instala primero PyTorch según tu GPU/CPU en pytorch.org)
-# Ejemplo GPU NVIDIA CUDA 12.4:
+# Entrenamiento y evaluación (instalar primero PyTorch acorde al hardware desde pytorch.org)
+# Ejemplo CUDA 12.4:
 # pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements-train.txt
 
-# Opcional: regenerar figuras y PDFs (requiere además MiKTeX / TeX Live para .tex)
+# Opcional: generación de figuras y compilación de reportes (requiere MiKTeX / TeX Live)
 pip install -r requirements-report.txt
 ```
 
-### 3. Reconstruir tablas y descargar imágenes localmente (`v002`)
-
-Los datos originales (`data/raw/`) y tablas procesadas (`data/processed/`) se excluyen de Git por tamaño y licencias heterogéneas, y se regeneran de forma determinista verificando sus SHA-256:
+### 3. Reconstruir el dataset `v002` y verificar entorno
 
 ```powershell
-# 1. Metadatos y auditoría (~0,7 GB)
+# Descargar metadatos (~0,7 GB) y regenerar auditoría
 python scripts/data/acquire_datasets.py
 python scripts/data/audit_datasets.py
 
-# 2. Construir tablas v002 y descargar imágenes FungiTastic (~1,1 GB, reanudable)
+# Construir tablas v002 y descargar imágenes de FungiTastic (~1,1 GB, reanudable y verificado por SHA-256)
 powershell -ExecutionPolicy Bypass -File scripts/run_baseline.ps1 -DatasetOnly
 python scripts/data/build_dataset.py --config configs/dataset_v002.yaml --check
 
-# 3. Verificar entorno de entrenamiento (debe terminar en "LISTO")
+# Validar bibliotecas, GPU/CPU e integridad local
 python scripts/train/check_env.py --config configs/train/s5_mobilenet_v3_large_v002_c.yaml
 ```
 
-*(Para la validación externa, ver [`docs/prueba_externa.md`](docs/prueba_externa.md); para el paquete climático CHELSA y el anexo `s8_s9_context_v002`, ver [`docs/s9_clima_auditoria.md`](docs/s9_clima_auditoria.md) y [`docs/s8_multimodalidad.md`](docs/s8_multimodalidad.md)).*
-
-### 4. Reproducir análisis sin reentrenar o continuar experimentos
+### 4. Exportar modelo ONNX y compilar la app Android
 
 ```powershell
-# Ejecutar pruebas unitarias del repositorio
+pip install onnx==1.19.1 onnxruntime==1.23.2
+python scripts/mobile/export_android_model.py
+Set-Location android-poc
+.\gradlew.bat :app:assembleDebug
+```
+
+Instrucciones detalladas, pruebas instrumentadas (`connectedDebugAndroidTest`), descarga del APK precompilado y protocolo de validación biológica en [`android-poc/README.md`](android-poc/README.md).
+
+### 5. Pruebas unitarias y regeneración de reportes
+
+```powershell
+# Pruebas del pipeline de datos, métricas, contexto multimodal y regresión
 python -m pytest tests -q
 
-# Regenerar reporte S11 (requiere datos locales de v002 y ext_full_001)
+# Regenerar informe S11 (requiere datos locales de v002 y ext_full_001)
 python scripts/train/evaluate_s11.py
 python scripts/reports/build_s11_report.py
-
-# Empaquetar un checkpoint entrenado (.pt) en ONNX y APK Android
-# -> Ver guía completa paso a paso en mobile/README.md
 ```
 
 ---
 
-## Hoja de ruta priorizada para el siguiente semestre
+## Líneas abiertas de investigación y mejora
 
-Tomada de la Sección 10 de [`reports/InformeFinal_VIRTUS.pdf`](reports/InformeFinal_VIRTUS.pdf):
-
-1. **Ampliar cobertura taxonómica (prioridad alta):** escalar de los 10 géneros actuales hacia los géneros de macromicetos relevantes en Colombia, incorporando estrategias para cola larga y salidas jerárquicas cuando falte confianza a nivel de género.
-2. **Cerrar la brecha de dominio en Colombia y la Orinoquía:** curar e incorporar fotografías locales respetando licencias por imagen, auditar etiquetas comunitarias y revisar las confusiones dominantes (*Auricularia* ↔ *Trametes* / *Pleurotus*) y los 40 casos con error persistente entre semillas.
-3. **Replantear la fusión multimodal y completar Modelo D:** auditar por qué el sustrato tuvo baja precisión en 1.811 obs. de `train` frente a 1 en `val`, verificar qué campos captura realmente una persona en campo ([`docs/android_metadatos.md`](docs/android_metadatos.md)), y probar fusiones no lineales en dos etapas con múltiples semillas (`scripts/train/run_s8_s9.py`).
-4. **Calibración, abstención e interpretabilidad:** reducir el ECE actual (`~0,142`), calibrar temperaturas/probabilidades, validar un umbral de abstención frente a géneros fuera de catálogo y extender Grad-CAM a errores de validación.
-5. **Evaluación final en `ClosedSet-Test` y consolidación móvil:** congelar protocolo antes de ejecutar `scripts/train/evaluate_s5_final.py` sobre `ClosedSet-Test` de `v002`, y medir en teléfonos Android físicos la latencia extremo a extremo (mediana/P90), memoria RAM, tamaño del APK y sincronización climática.
-
----
-
-## Reglas metodológicas que deben conservarse
-
-1. **Evaluar por observación, no por fotografía:** todas las fotos de un mismo hallazgo van a la misma partición; al predecir se promedian probabilidades (`mean_prob`) por observación.
-2. **Métrica principal = `macro_f1` por observación:** evita que géneros dominantes (*Amanita*, *Trametes*) oculten fallos en géneros de menor soporte (*Morchella*, *Hericium*, *Geastrum*).
-3. **Protección de `ClosedSet-Test`:** usar únicamente `val` para comparar y seleccionar hiperparámetros/checkpoints; `test` de MobileNet sigue reservado para evaluación final única (`evaluate_s5_final.py`).
-4. **Datos crudos siempre en local:** `data/raw/` y `data/processed/` nunca se suben a Git debido a licencias mixtas (CC-BY-NC, CC-BY-SA, etc.).
-5. **Trazabilidad de cifras y limpieza:** toda transformación vive en `scripts/data/build_dataset.py` (registrada en `cleaning_log.csv`) y las cifras se clasifican como `SOURCE_REPORTED`, `LOCAL_VERIFIED`, `DERIVED` o `NOT_VERIFIED`.
+* **Cobertura taxonómica amplia y cola larga:** escalar de los 10 géneros base hacia géneros colombianos adicionales mediante aprendizaje desbalanceado y predicción jerárquica con respaldo taxonómico.
+* **Adaptación de dominio neotropical:** incorporar datos curados de Colombia y la Orinoquía respetando licencias por fotografía y atacar las confusiones principales (*Auricularia* vs. *Trametes* / *Pleurotus*).
+* **Fusión multimodal no lineal:** auditar la calidad heterogénea del sustrato entre particiones (1.811 casos de baja precisión en `train` frente a 1 en `val`) y evaluar entrenamiento conjunto en GPU con representaciones no lineales (`scripts/train/run_s8_s9.py`).
+* **Calibración y detección fuera de distribución:** reducir el ECE (`~0,142`), calibrar probabilidades y validar un umbral de abstención para ejemplares ajenos al catálogo o tomas degradadas.
+* **Cierre de evaluación y perfilado físico:** ejecutar la evaluación única en `ClosedSet-Test` de MobileNet (`evaluate_s5_final.py`) y medir latencia P50/P90, memoria RAM pico y consumo en teléfonos Android físicos.
 
 ---
 
@@ -153,26 +151,30 @@ Tomada de la Sección 10 de [`reports/InformeFinal_VIRTUS.pdf`](reports/InformeF
 
 ```text
 edge-ai-virtus/
-├── README.md                     # Guía principal en español (este archivo)
-├── README.en.md                  # English overview & onboarding guide
-├── requirements*.txt             # Dependencias base, entrenamiento y reportes
-├── configs/                      # Definiciones de datasets (v001, v002) y entrenamientos YAML
+├── README.md                     # Documentación principal en español (este archivo)
+├── README.en.md                  # English README
+├── requirements*.txt             # Dependencias de datos, entrenamiento y reportes
+├── android-poc/                  # App Android en Kotlin + ONNX Runtime Mobile, tests y APK
+│   ├── apk/app-debug.apk         # Instalable precompilado (Git LFS)
+│   ├── app/                      # Código Kotlin (MainActivity, PhotoInput, VirtusClassifier) y tests
+│   └── docs/                     # Capturas de la PoC
+├── configs/                      # Especificaciones YAML de datasets (v001, v002) y experimentos
 ├── data/
-│   ├── manifests/                # Inventario de fuentes, SHA-256 de crudos y consultas API
-│   ├── schemas/                  # Esquema de procedencia de metadatos
+│   ├── manifests/                # Inventario de fuentes, hashes SHA-256 y consultas API
+│   ├── schemas/                  # Esquema de procedencia y calidad de metadatos
 │   ├── taxonomy/v002/            # Mapeo género → familia → orden → clase → filo
 │   ├── versions/                 # Versiones inmutables (v001, v002, ext_co_001, ext_full_001)
-│   ├── raw/                      # Datos e imágenes originales (SOLO local, ignorado por Git)
-│   └── processed/                # Tablas procesadas deterministas (SOLO local, ignorado por Git)
-├── docs/                         # Protocolos y contratos técnicos (ver docs/README.md)
-├── mobile/                       # PoC Android (app-debug.apk, model_metadata.json, guía ONNX→APK)
+│   ├── raw/                      # Datos e imágenes originales (solo local, gitignored)
+│   └── processed/                # Tablas procesadas deterministas (solo local, gitignored)
+├── docs/                         # Protocolos, auditorías y contrato Android (ver docs/README.md)
 ├── notebooks/                    # Notebook reproducible de auditoría inicial
 ├── output/pdf/                   # Copias PDF compiladas de S9–S10 y S11
-├── reports/                      # Informe Final 2026-III, scope.pdf, semanales y tablas (ver reports/README.md)
+├── reports/                      # Informe final, scope, reportes semanales, CSVs y figuras (ver reports/README.md)
 ├── runs/                         # Checkpoints (.pt en Git LFS), historiales y métricas
 ├── scripts/
 │   ├── data/                     # Adquisición metadata-first, auditoría, curaduría y descarga
-│   ├── train/                    # Entrenamiento, pipeline modular (pipeline/), evaluación y estabilidad
-│   └── reports/                  # Generadores de tablas, figuras y reportes LaTeX
-└── tests/                        # Pruebas unitarias y de regresión del pipeline
+│   ├── mobile/                   # Exportación PyTorch → ONNX y verificación de paridad
+│   ├── reports/                  # Generadores de tablas, figuras y reportes LaTeX
+│   └── train/                    # Entrenamiento, pipeline modular (pipeline/), evaluación y estabilidad
+└── tests/                        # Pruebas unitarias y de regresión
 ```

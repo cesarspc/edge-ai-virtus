@@ -20,8 +20,8 @@ data/processed/
 !reports/s5/**/*.png
 !reports/s6/**/*.png
 !reports/crops_v002/**/figures/*.png
-!mobile/poc/*.jpg
-!mobile/poc/*.png
+!android-poc/docs/*.jpg
+!android-poc/docs/*.png
 reports/crops_v002/**/chunks/
 reports/crops_v002/**/probabilities_val.npz
 reports/crops_v002/**/campaign.lock
