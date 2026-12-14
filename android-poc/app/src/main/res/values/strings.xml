@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Virtus</string>
+    <string name="screen_title">Identifica un macromiceto</string>
+    <string name="screen_description">Toma una foto o elige una para analizarla en el dispositivo.</string>
+    <string name="photo_hint">Encuadra un solo hongo con buena luz y enfoque. Procura mostrar su forma completa.</string>
+    <string name="photo_description">Fotografía seleccionada para analizar</string>
+    <string name="analyze_photo">Analizar foto</string>
+    <string name="take_photo">Tomar foto</string>
+    <string name="pick_photo">Elegir foto</string>
+    <string name="result_title">Género sugerido</string>
+    <string name="alternatives_title">Otras posibilidades</string>
+    <string name="model_scope">El modelo visual compara diez géneros.</string>
+    <string name="identification_notice">Identificación orientativa. No uses el resultado para decidir si un hongo es comestible.</string>
+    <string name="loading_photo">Abriendo foto…</string>
+    <string name="photo_ready">Foto lista para analizar.</string>
+    <string name="analyzing_photo">Analizando foto…</string>
+    <string name="result_ready">Análisis completado.</string>
+    <string name="error_camera">No se pudo abrir la cámara. Puedes elegir una foto.</string>
+    <string name="error_picker">No se pudo abrir el selector de fotos.</string>
+    <string name="error_photo">No se pudo abrir la imagen. Prueba con otra foto de hasta 30 MB.</string>
+    <string name="error_analysis">No se pudo analizar la foto. Puedes reintentar o elegir otra.</string>
+    <string name="model_score">Puntuación del modelo: %1$s</string>
+    <string name="alternative_score">%1$s  ·  %2$s</string>
+    <string name="analysis_time">Análisis local · %1$d ms</string>
+</resources>
